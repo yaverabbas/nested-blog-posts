@@ -1,0 +1,385 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Extra features: admin list order, parent column and filter, breadcrumbs, child post lists.
+ *
+ * @since 1.1.0
+ */
+final class WWHRY_NBP_Features {
+
+	/**
+	 * Option: show the admin Posts list as a tree (WordPress default for hierarchical types).
+	 */
+	const OPTION_ADMIN_TREE = 'wwhry_nbp_admin_tree';
+
+	/**
+	 * Option: print BreadcrumbList structured data on nested posts.
+	 */
+	const OPTION_SCHEMA = 'wwhry_nbp_breadcrumb_schema';
+
+	/**
+	 * Init hooks.
+	 *
+	 * @since 1.1.0
+	 */
+	public static function init() {
+		add_filter( 'request', array( __CLASS__, 'admin_list_order' ), 20 );
+
+		if ( is_admin() ) {
+			add_filter( 'manage_post_posts_columns', array( __CLASS__, 'add_parent_column' ) );
+			add_action( 'manage_post_posts_custom_column', array( __CLASS__, 'render_parent_column' ), 10, 2 );
+			add_action( 'restrict_manage_posts', array( __CLASS__, 'render_level_filter' ), 10, 1 );
+			add_action( 'pre_get_posts', array( __CLASS__, 'apply_level_filter' ) );
+		}
+
+		add_shortcode( 'nested_breadcrumbs', array( __CLASS__, 'shortcode_breadcrumbs' ) );
+		add_shortcode( 'nested_child_posts', array( __CLASS__, 'shortcode_child_posts' ) );
+		add_action( 'wp_head', array( __CLASS__, 'print_breadcrumb_schema' ) );
+	}
+
+	/**
+	 * Keep the admin Posts list in normal WordPress order (newest first, paged)
+	 * unless the site owner turned on the tree view.
+	 *
+	 * Hierarchical post types are listed by menu order and title, all on one page.
+	 * That hides new posts and is slow on large blogs.
+	 *
+	 * @since 1.1.0
+	 * @param array $vars Query vars.
+	 * @return array
+	 */
+	public static function admin_list_order( $vars ) {
+		if ( ! is_admin() || 1 === (int) get_option( self::OPTION_ADMIN_TREE, 0 ) ) {
+			return $vars;
+		}
+
+		global $pagenow;
+		if ( 'edit.php' !== $pagenow ) {
+			return $vars;
+		}
+
+		$type = isset( $vars['post_type'] ) ? $vars['post_type'] : 'post';
+		if ( 'post' !== $type || ! isset( $vars['orderby'] ) || 'menu_order title' !== $vars['orderby'] ) {
+			return $vars;
+		}
+
+		$per_page = (int) get_user_option( 'edit_post_per_page' );
+		if ( $per_page < 1 ) {
+			$per_page = 20;
+		}
+		/** This filter is documented in wp-admin/includes/post.php */
+		$per_page = (int) apply_filters( 'edit_posts_per_page', $per_page, 'post' );
+
+		$vars['orderby']        = 'date';
+		$vars['order']          = 'DESC';
+		$vars['posts_per_page'] = $per_page;
+		unset( $vars['posts_per_archive_page'], $vars['fields'] );
+
+		return $vars;
+	}
+
+	/**
+	 * Add a Parent column to the Posts list.
+	 *
+	 * @since 1.1.0
+	 * @param array $columns Columns.
+	 * @return array
+	 */
+	public static function add_parent_column( $columns ) {
+		$out = array();
+		foreach ( $columns as $key => $label ) {
+			$out[ $key ] = $label;
+			if ( 'title' === $key ) {
+				$out['wwhry_nbp_parent'] = __( 'Parent', 'nested-blog-posts' );
+			}
+		}
+		if ( ! isset( $out['wwhry_nbp_parent'] ) ) {
+			$out['wwhry_nbp_parent'] = __( 'Parent', 'nested-blog-posts' );
+		}
+		return $out;
+	}
+
+	/**
+	 * Render the Parent column.
+	 *
+	 * @since 1.1.0
+	 * @param string $column  Column key.
+	 * @param int    $post_id Post ID.
+	 */
+	public static function render_parent_column( $column, $post_id ) {
+		if ( 'wwhry_nbp_parent' !== $column ) {
+			return;
+		}
+		$parent_id = (int) wp_get_post_parent_id( $post_id );
+		if ( ! $parent_id ) {
+			echo '<span class="description">' . esc_html__( 'None', 'nested-blog-posts' ) . '</span>';
+			return;
+		}
+		$url = add_query_arg(
+			array(
+				'post_type'        => 'post',
+				'wwhry_nbp_parent' => $parent_id,
+			),
+			admin_url( 'edit.php' )
+		);
+		printf( '<a href="%s">%s</a>', esc_url( $url ), esc_html( get_the_title( $parent_id ) ) );
+	}
+
+	/**
+	 * Dropdown above the Posts list: all, top-level only, child posts only.
+	 *
+	 * @since 1.1.0
+	 * @param string $post_type Current post type.
+	 */
+	public static function render_level_filter( $post_type ) {
+		if ( 'post' !== $post_type ) {
+			return;
+		}
+		$current = self::get_level();
+		$choices = array(
+			''      => __( 'All levels', 'nested-blog-posts' ),
+			'top'   => __( 'Top-level posts', 'nested-blog-posts' ),
+			'child' => __( 'Child posts', 'nested-blog-posts' ),
+		);
+		echo '<label class="screen-reader-text" for="wwhry-nbp-level">' . esc_html__( 'Filter by level', 'nested-blog-posts' ) . '</label>';
+		echo '<select name="wwhry_nbp_level" id="wwhry-nbp-level">';
+		foreach ( $choices as $value => $label ) {
+			printf( '<option value="%s"%s>%s</option>', esc_attr( $value ), selected( $current, $value, false ), esc_html( $label ) );
+		}
+		echo '</select>';
+		$parent = self::get_parent_filter();
+		if ( $parent ) {
+			printf( '<input type="hidden" name="wwhry_nbp_parent" value="%d" />', (int) $parent );
+		}
+	}
+
+	/**
+	 * Apply the level and parent filters to the admin Posts list.
+	 *
+	 * @since 1.1.0
+	 * @param WP_Query $query Query.
+	 */
+	public static function apply_level_filter( $query ) {
+		global $pagenow;
+		if ( ! $query->is_main_query() || 'edit.php' !== $pagenow ) {
+			return;
+		}
+		$type = $query->get( 'post_type' );
+		if ( $type && 'post' !== $type ) {
+			return;
+		}
+
+		$parent = self::get_parent_filter();
+		if ( $parent ) {
+			$query->set( 'post_parent', $parent );
+			return;
+		}
+
+		$level = self::get_level();
+		if ( 'top' === $level ) {
+			$query->set( 'post_parent', 0 );
+		} elseif ( 'child' === $level ) {
+			$query->set( 'post_parent__not_in', array( 0 ) );
+		}
+	}
+
+	/**
+	 * Read the level filter from the request.
+	 *
+	 * @return string
+	 */
+	private static function get_level() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only list filter.
+		$level = isset( $_GET['wwhry_nbp_level'] ) ? sanitize_key( wp_unslash( $_GET['wwhry_nbp_level'] ) ) : '';
+		return in_array( $level, array( 'top', 'child' ), true ) ? $level : '';
+	}
+
+	/**
+	 * Read the parent filter from the request.
+	 *
+	 * @return int
+	 */
+	private static function get_parent_filter() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only list filter.
+		return isset( $_GET['wwhry_nbp_parent'] ) ? absint( wp_unslash( $_GET['wwhry_nbp_parent'] ) ) : 0;
+	}
+
+	/**
+	 * Ancestor posts of a post, top first.
+	 *
+	 * @since 1.1.0
+	 * @param WP_Post $post Post.
+	 * @return WP_Post[]
+	 */
+	public static function ancestors( $post ) {
+		$out = array();
+		foreach ( array_reverse( get_post_ancestors( $post ) ) as $id ) {
+			$p = get_post( $id );
+			if ( $p && 'post' === $p->post_type && 'publish' === $p->post_status ) {
+				$out[] = $p;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Breadcrumb items for a post: home, ancestors, the post.
+	 *
+	 * @since 1.1.0
+	 * @param WP_Post $post Post.
+	 * @return array List of array( 'name' => string, 'url' => string ).
+	 */
+	public static function breadcrumb_items( $post ) {
+		$items = array(
+			array(
+				'name' => __( 'Home', 'nested-blog-posts' ),
+				'url'  => home_url( '/' ),
+			),
+		);
+		foreach ( self::ancestors( $post ) as $p ) {
+			$items[] = array(
+				'name' => get_the_title( $p ),
+				'url'  => get_permalink( $p ),
+			);
+		}
+		$items[] = array(
+			'name' => get_the_title( $post ),
+			'url'  => get_permalink( $post ),
+		);
+		/**
+		 * Filter breadcrumb items.
+		 *
+		 * @since 1.1.0
+		 * @param array   $items Items.
+		 * @param WP_Post $post  Post.
+		 */
+		return apply_filters( 'wwhry_nbp_breadcrumb_items', $items, $post );
+	}
+
+	/**
+	 * [nested_breadcrumbs separator="/"]
+	 *
+	 * @since 1.1.0
+	 * @param array $atts Attributes.
+	 * @return string
+	 */
+	public static function shortcode_breadcrumbs( $atts ) {
+		$atts = shortcode_atts( array( 'separator' => '/' ), $atts, 'nested_breadcrumbs' );
+		$post = get_post();
+		if ( ! $post || 'post' !== $post->post_type ) {
+			return '';
+		}
+		$items = self::breadcrumb_items( $post );
+		$last  = count( $items ) - 1;
+		$parts = array();
+		foreach ( $items as $i => $item ) {
+			$parts[] = ( $i === $last )
+				? '<span aria-current="page">' . esc_html( $item['name'] ) . '</span>'
+				: '<a href="' . esc_url( $item['url'] ) . '">' . esc_html( $item['name'] ) . '</a>';
+		}
+		$sep = ' <span class="wwhry-nbp-sep" aria-hidden="true">' . esc_html( $atts['separator'] ) . '</span> ';
+		return '<nav class="wwhry-nbp-breadcrumbs" aria-label="' . esc_attr__( 'Breadcrumb', 'nested-blog-posts' ) . '">' . implode( $sep, $parts ) . '</nav>';
+	}
+
+	/**
+	 * [nested_child_posts order="date" depth="1" title="In this series"]
+	 *
+	 * Lists the published child posts of the current post (or of id="123").
+	 *
+	 * @since 1.1.0
+	 * @param array $atts Attributes.
+	 * @return string
+	 */
+	public static function shortcode_child_posts( $atts ) {
+		$atts = shortcode_atts(
+			array(
+				'id'    => 0,
+				'order' => 'date',
+				'depth' => 1,
+				'title' => '',
+			),
+			$atts,
+			'nested_child_posts'
+		);
+		$parent_id = $atts['id'] ? absint( $atts['id'] ) : get_the_ID();
+		if ( ! $parent_id ) {
+			return '';
+		}
+		$orderby = in_array( $atts['order'], array( 'date', 'title', 'menu_order' ), true ) ? $atts['order'] : 'date';
+		$depth   = max( 1, min( 5, absint( $atts['depth'] ) ) );
+		$list    = self::child_list( $parent_id, $orderby, $depth );
+		if ( '' === $list ) {
+			return '';
+		}
+		$head = $atts['title'] ? '<p class="wwhry-nbp-children-title"><strong>' . esc_html( $atts['title'] ) . '</strong></p>' : '';
+		return '<div class="wwhry-nbp-children">' . $head . $list . '</div>';
+	}
+
+	/**
+	 * Build a nested list of child posts.
+	 *
+	 * @param int    $parent_id Parent ID.
+	 * @param string $orderby   Order.
+	 * @param int    $depth     Levels left.
+	 * @return string
+	 */
+	private static function child_list( $parent_id, $orderby, $depth ) {
+		$children = get_posts(
+			array(
+				'post_type'           => 'post',
+				'post_status'         => 'publish',
+				'post_parent'         => $parent_id,
+				'orderby'             => $orderby,
+				'order'               => 'date' === $orderby ? 'DESC' : 'ASC',
+				'numberposts'         => 100,
+				'no_found_rows'       => true,
+				'ignore_sticky_posts' => true,
+			)
+		);
+		if ( empty( $children ) ) {
+			return '';
+		}
+		$html = '<ul>';
+		foreach ( $children as $child ) {
+			$html .= '<li><a href="' . esc_url( get_permalink( $child ) ) . '">' . esc_html( get_the_title( $child ) ) . '</a>';
+			if ( $depth > 1 ) {
+				$html .= self::child_list( $child->ID, $orderby, $depth - 1 );
+			}
+			$html .= '</li>';
+		}
+		return $html . '</ul>';
+	}
+
+	/**
+	 * Print BreadcrumbList structured data on nested single posts (opt-in).
+	 *
+	 * @since 1.1.0
+	 */
+	public static function print_breadcrumb_schema() {
+		if ( 1 !== (int) get_option( self::OPTION_SCHEMA, 0 ) || ! is_singular( 'post' ) ) {
+			return;
+		}
+		$post = get_queried_object();
+		if ( ! $post instanceof WP_Post || ! $post->post_parent ) {
+			return;
+		}
+		$list = array();
+		foreach ( self::breadcrumb_items( $post ) as $i => $item ) {
+			$list[] = array(
+				'@type'    => 'ListItem',
+				'position' => $i + 1,
+				'name'     => wp_strip_all_tags( $item['name'] ),
+				'item'     => $item['url'],
+			);
+		}
+		$data = array(
+			'@context'        => 'https://schema.org',
+			'@type'           => 'BreadcrumbList',
+			'itemListElement' => $list,
+		);
+		wp_print_inline_script_tag( wp_json_encode( $data ), array( 'type' => 'application/ld+json' ) );
+	}
+}

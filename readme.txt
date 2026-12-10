@@ -3,8 +3,8 @@ Contributors: wwhry
 Donate link: https://github.com/yaverabbas
 Tags: nested posts, hierarchical posts, parent child posts, SEO friendly URLs, nested permalinks
 Requires at least: 6.3
-Tested up to: 6.9
-Stable tag: 1.0.0
+Tested up to: 7.2
+Stable tag: 1.1.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -18,6 +18,11 @@ Nested Blog Posts makes the built-in **Posts** post type behave more like **Page
 * Adds a **Parent** dropdown to Posts.
 * Generates hierarchical permalinks like `/parent/child/` (supports unlimited depth).
 * Routes nested URLs correctly so you don’t get 404s or forced redirects to `/child/`.
+* Keeps the admin Posts list in normal WordPress order: newest first, paged. A tree view is one click away in settings.
+* Adds a **Parent** column and a **Top-level / Child posts** filter to the admin Posts list.
+* `[nested_breadcrumbs]` shortcode: Home, parent posts and the current post as links.
+* `[nested_child_posts]` shortcode: lists the child posts of a post, up to 5 levels deep.
+* Optional BreadcrumbList structured data for child posts (leave off if your SEO plugin already adds it).
 
 This plugin does not contact external servers and does not collect user data.
 
@@ -44,15 +49,34 @@ Yes. WordPress will typically redirect old single-level URLs to the new hierarch
 = Can this conflict with Pages or taxonomies? =
 It can if you use the exact same path for a Page or taxonomy route. The plugin will not override a published Page at the same full path, but you should avoid slug collisions.
 
+= My newest posts are not at the top of the admin Posts list =
+Fixed in 1.1.0. The list now uses normal WordPress order (newest first). If you prefer the tree view, turn it on in Settings → Nested Blog Posts.
+
+= How do I list a post's children on the page? =
+Add `[nested_child_posts]` to the parent post. Options: `order="date|title|menu_order"`, `depth="1-5"`, `title="In this series"`, `id="123"`.
+
+= How do I show breadcrumbs? =
+Add `[nested_breadcrumbs]` to a post or to your theme template with `do_shortcode()`.
+
 = How do I debug? =
 As an admin, add `?wwhry_nbp_debug=1` to a nested URL and check the response headers in DevTools → Network.
 
 == Changelog ==
 
+= 1.1.0 =
+* Fix: admin Posts list shows newest posts first again, with normal paging. Tree view is optional.
+* New: Parent column and Top-level / Child posts filter in the admin Posts list.
+* New: `[nested_breadcrumbs]` and `[nested_child_posts]` shortcodes.
+* New: optional BreadcrumbList structured data for child posts.
+* Tested with WordPress 7.2.
+
 = 1.0.0 =
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+Admin Posts list is back to newest first. Adds breadcrumbs, child post lists and a Parent column.
 
 = 1.0.0 =
 First public release.

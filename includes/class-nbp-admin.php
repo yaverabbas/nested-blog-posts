@@ -68,6 +68,26 @@ final class WWHRY_NBP_Admin {
 			)
 		);
 
+		register_setting(
+			'wwhry_nbp_settings',
+			WWHRY_NBP_Features::OPTION_ADMIN_TREE,
+			array(
+				'type'              => 'integer',
+				'sanitize_callback' => array( __CLASS__, 'sanitize_checkbox' ),
+				'default'           => 0,
+			)
+		);
+
+		register_setting(
+			'wwhry_nbp_settings',
+			WWHRY_NBP_Features::OPTION_SCHEMA,
+			array(
+				'type'              => 'integer',
+				'sanitize_callback' => array( __CLASS__, 'sanitize_checkbox' ),
+				'default'           => 0,
+			)
+		);
+
 		add_settings_section(
 			'wwhry_nbp_main',
 			__( 'Settings', 'nested-blog-posts' ),
@@ -81,6 +101,32 @@ final class WWHRY_NBP_Admin {
 			array( __CLASS__, 'render_enabled_field' ),
 			'nested-blog-posts',
 			'wwhry_nbp_main'
+		);
+
+		add_settings_field(
+			'wwhry_nbp_admin_tree',
+			__( 'Admin Posts list', 'nested-blog-posts' ),
+			array( __CLASS__, 'render_checkbox_field' ),
+			'nested-blog-posts',
+			'wwhry_nbp_main',
+			array(
+				'option' => WWHRY_NBP_Features::OPTION_ADMIN_TREE,
+				'label'  => __( 'Show posts as a parent and child tree', 'nested-blog-posts' ),
+				'help'   => __( 'Off (recommended): newest posts first, like normal WordPress. On: tree order by menu order and title, all posts on one page.', 'nested-blog-posts' ),
+			)
+		);
+
+		add_settings_field(
+			'wwhry_nbp_breadcrumb_schema',
+			__( 'Breadcrumb structured data', 'nested-blog-posts' ),
+			array( __CLASS__, 'render_checkbox_field' ),
+			'nested-blog-posts',
+			'wwhry_nbp_main',
+			array(
+				'option' => WWHRY_NBP_Features::OPTION_SCHEMA,
+				'label'  => __( 'Add BreadcrumbList schema to child posts', 'nested-blog-posts' ),
+				'help'   => __( 'Leave off if your SEO plugin already outputs breadcrumb schema.', 'nested-blog-posts' ),
+			)
 		);
 	}
 
@@ -100,6 +146,34 @@ final class WWHRY_NBP_Admin {
 		}
 
 		return $new;
+	}
+
+	/**
+	 * Sanitize a 0/1 checkbox.
+	 *
+	 * @since 1.1.0
+	 * @param mixed $value Raw value.
+	 * @return int
+	 */
+	public static function sanitize_checkbox( $value ) {
+		return empty( $value ) ? 0 : 1;
+	}
+
+	/**
+	 * Render a checkbox field.
+	 *
+	 * @since 1.1.0
+	 * @param array $args Field args.
+	 */
+	public static function render_checkbox_field( $args ) {
+		$value = (int) get_option( $args['option'], 0 );
+		?>
+		<label>
+			<input type="checkbox" name="<?php echo esc_attr( $args['option'] ); ?>" value="1" <?php checked( 1, $value ); ?> />
+			<?php echo esc_html( $args['label'] ); ?>
+		</label>
+		<p class="description"><?php echo esc_html( $args['help'] ); ?></p>
+		<?php
 	}
 
 	/**
@@ -161,6 +235,12 @@ final class WWHRY_NBP_Admin {
 				<li><?php echo esc_html__( 'For deeper nesting, set a post’s Parent to the previous child (creates /parent/child/grandchild/).', 'nested-blog-posts' ); ?></li>
 				<li><?php echo esc_html__( 'After enabling/disabling the feature, WordPress will refresh rewrite rules automatically.', 'nested-blog-posts' ); ?></li>
 			</ol>
+
+			<h2><?php echo esc_html__( 'Shortcodes', 'nested-blog-posts' ); ?></h2>
+			<ul class="wwhry-nbp-tips-list">
+				<li><code>[nested_breadcrumbs]</code> <?php echo esc_html__( 'Shows Home, the parent posts and the current post as links.', 'nested-blog-posts' ); ?></li>
+				<li><code>[nested_child_posts]</code> <?php echo esc_html__( 'Lists the child posts of the current post. Options: order="date|title|menu_order", depth="1-5", title="In this series", id="123".', 'nested-blog-posts' ); ?></li>
+			</ul>
 
 			<h3><?php echo esc_html__( 'Newbie tips', 'nested-blog-posts' ); ?></h3>
 			<ul class="wwhry-nbp-tips-list">
