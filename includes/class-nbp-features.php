@@ -21,6 +21,11 @@ final class WWHRY_NBP_Features {
 	const OPTION_SCHEMA = 'wwhry_nbp_breadcrumb_schema';
 
 	/**
+	 * Option: 301 redirect old short URLs (/child/) to the nested URL (/parent/child/).
+	 */
+	const OPTION_REDIRECT = 'wwhry_nbp_redirect_short';
+
+	/**
 	 * Init hooks.
 	 *
 	 * @since 1.1.0
@@ -33,7 +38,12 @@ final class WWHRY_NBP_Features {
 			add_action( 'manage_post_posts_custom_column', array( __CLASS__, 'render_parent_column' ), 10, 2 );
 			add_action( 'restrict_manage_posts', array( __CLASS__, 'render_level_filter' ), 10, 1 );
 			add_action( 'pre_get_posts', array( __CLASS__, 'apply_level_filter' ) );
+			add_filter( 'bulk_actions-edit-post', array( __CLASS__, 'add_bulk_action' ) );
+			add_filter( 'handle_bulk_actions-edit-post', array( __CLASS__, 'handle_bulk_action' ), 10, 3 );
+			add_action( 'admin_notices', array( __CLASS__, 'bulk_notice' ) );
 		}
+
+		add_action( 'template_redirect', array( __CLASS__, 'maybe_redirect_short_url' ), 1 );
 
 		add_shortcode( 'nested_breadcrumbs', array( __CLASS__, 'shortcode_breadcrumbs' ) );
 		add_shortcode( 'nested_child_posts', array( __CLASS__, 'shortcode_child_posts' ) );
@@ -79,6 +89,83 @@ final class WWHRY_NBP_Features {
 		unset( $vars['posts_per_archive_page'], $vars['fields'] );
 
 		return $vars;
+	}
+
+	/**
+	 * Add "Make top-level" to the bulk actions on the Posts list.
+	 *
+	 * @since 1.1.0
+	 * @param array $actions Bulk actions.
+	 * @return array
+	 */
+	public static function add_bulk_action( $actions ) {
+		$actions['wwhry_nbp_top'] = __( 'Remove parent (make top-level)', 'nested-blog-posts' );
+		return $actions;
+	}
+
+	/**
+	 * Handle the bulk action.
+	 *
+	 * @since 1.1.0
+	 * @param string $redirect Redirect URL.
+	 * @param string $action   Action.
+	 * @param int[]  $ids      Post IDs.
+	 * @return string
+	 */
+	public static function handle_bulk_action( $redirect, $action, $ids ) {
+		if ( 'wwhry_nbp_top' !== $action ) {
+			return $redirect;
+		}
+		$done = 0;
+		foreach ( $ids as $id ) {
+			$id = (int) $id;
+			if ( $id && current_user_can( 'edit_post', $id ) && wp_update_post( array( 'ID' => $id, 'post_parent' => 0 ) ) ) {
+				$done++;
+			}
+		}
+		return add_query_arg( 'wwhry_nbp_done', $done, $redirect );
+	}
+
+	/**
+	 * Notice after the bulk action.
+	 *
+	 * @since 1.1.0
+	 */
+	public static function bulk_notice() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
+		if ( ! isset( $_GET['wwhry_nbp_done'] ) ) {
+			return;
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
+		$n = absint( wp_unslash( $_GET['wwhry_nbp_done'] ) );
+		/* translators: %d: number of posts. */
+		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( sprintf( _n( '%d post is now top-level.', '%d posts are now top-level.', $n, 'nested-blog-posts' ), $n ) ) . '</p></div>';
+	}
+
+	/**
+	 * Redirect an old short URL (/child/) to the nested URL, when enabled.
+	 *
+	 * @since 1.1.0
+	 */
+	public static function maybe_redirect_short_url() {
+		if ( 1 !== (int) get_option( self::OPTION_REDIRECT, 0 ) || ! is_singular( 'post' ) || is_preview() ) {
+			return;
+		}
+		$post = get_queried_object();
+		if ( ! $post instanceof WP_Post || ! $post->post_parent ) {
+			return;
+		}
+		$target = get_permalink( $post );
+		if ( ! $target ) {
+			return;
+		}
+		$want = trim( (string) wp_parse_url( $target, PHP_URL_PATH ), '/' );
+		$req_path = trim( (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '', PHP_URL_PATH ), '/' );
+		if ( '' === $req_path || $req_path === $want || false !== strpos( $req_path, '/' ) ) {
+			return;
+		}
+		wp_safe_redirect( $target, 301 );
+		exit;
 	}
 
 	/**

@@ -23,6 +23,8 @@ Nested Blog Posts makes the built-in **Posts** post type behave more like **Page
 * `[nested_breadcrumbs]` shortcode: Home, parent posts and the current post as links.
 * `[nested_child_posts]` shortcode: lists the child posts of a post, up to 5 levels deep.
 * Optional BreadcrumbList structured data for child posts (leave off if your SEO plugin already adds it).
+* Optional 301 redirect from old short URLs (`/child/`) to the nested URL (`/parent/child/`).
+* Bulk action to remove the parent from many posts at once. Use Bulk Edit to set a parent on many posts.
 
 This plugin does not contact external servers and does not collect user data.
 
@@ -68,6 +70,8 @@ As an admin, add `?wwhry_nbp_debug=1` to a nested URL and check the response hea
 * New: Parent column and Top-level / Child posts filter in the admin Posts list.
 * New: `[nested_breadcrumbs]` and `[nested_child_posts]` shortcodes.
 * New: optional BreadcrumbList structured data for child posts.
+* New: optional 301 redirect from old short URLs to the nested URL.
+* New: bulk action to make posts top-level.
 * Tested with WordPress 7.2.
 
 = 1.0.0 =

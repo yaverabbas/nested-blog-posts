@@ -88,6 +88,16 @@ final class WWHRY_NBP_Admin {
 			)
 		);
 
+		register_setting(
+			'wwhry_nbp_settings',
+			WWHRY_NBP_Features::OPTION_REDIRECT,
+			array(
+				'type'              => 'integer',
+				'sanitize_callback' => array( __CLASS__, 'sanitize_checkbox' ),
+				'default'           => 0,
+			)
+		);
+
 		add_settings_section(
 			'wwhry_nbp_main',
 			__( 'Settings', 'nested-blog-posts' ),
@@ -113,6 +123,19 @@ final class WWHRY_NBP_Admin {
 				'option' => WWHRY_NBP_Features::OPTION_ADMIN_TREE,
 				'label'  => __( 'Show posts as a parent and child tree', 'nested-blog-posts' ),
 				'help'   => __( 'Off (recommended): newest posts first, like normal WordPress. On: tree order by menu order and title, all posts on one page.', 'nested-blog-posts' ),
+			)
+		);
+
+		add_settings_field(
+			'wwhry_nbp_redirect_short',
+			__( 'Old short URLs', 'nested-blog-posts' ),
+			array( __CLASS__, 'render_checkbox_field' ),
+			'nested-blog-posts',
+			'wwhry_nbp_main',
+			array(
+				'option' => WWHRY_NBP_Features::OPTION_REDIRECT,
+				'label'  => __( 'Redirect /child/ to /parent/child/ (301)', 'nested-blog-posts' ),
+				'help'   => __( 'Keeps old links and search rankings working after you give a post a parent.', 'nested-blog-posts' ),
 			)
 		);
 
