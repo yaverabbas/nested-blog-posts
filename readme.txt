@@ -25,6 +25,9 @@ Nested Blog Posts makes the built-in **Posts** post type behave more like **Page
 * Optional BreadcrumbList structured data for child posts (leave off if your SEO plugin already adds it).
 * Optional 301 redirect from old short URLs (`/child/`) to the nested URL (`/parent/child/`).
 * Bulk action to remove the parent from many posts at once. Use Bulk Edit to set a parent on many posts.
+* **Post tree** screen (Posts > Post tree): drag and drop posts to reorder or nest them.
+* `[nested_siblings]`, `[nested_prev_next]` and `[nested_tree]` shortcodes for sibling links, previous/next links and a full tree menu.
+* **Hierarchy tools** (Posts > Hierarchy tools): hierarchy check, permalink rebuild, export and import of the hierarchy as JSON.
 
 This plugin does not contact external servers and does not collect user data.
 
@@ -72,6 +75,9 @@ As an admin, add `?wwhry_nbp_debug=1` to a nested URL and check the response hea
 * New: optional BreadcrumbList structured data for child posts.
 * New: optional 301 redirect from old short URLs to the nested URL.
 * New: bulk action to make posts top-level.
+* New: Post tree screen with drag and drop.
+* New: sibling, previous/next and tree shortcodes.
+* New: hierarchy check, permalink rebuild, JSON export and import.
 * Tested with WordPress 7.2.
 
 = 1.0.0 =

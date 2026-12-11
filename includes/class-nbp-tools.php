@@ -548,7 +548,22 @@ final class WWHRY_NBP_Tools {
 			if ( ! isset( $ids[ $slug ] ) ) {
 				continue;
 			}
-			$ps                    = ! empty( $row['parent'] ) ? sanitize_title( $row['parent'] ) : '';
+			$ps = ! empty( $row['parent'] ) ? sanitize_title( $row['parent'] ) : '';
+			if ( $ps && ! isset( $ids[ $ps ] ) ) {
+				$pq = get_posts(
+					array(
+						'name'             => $ps,
+						'post_type'        => 'post',
+						'post_status'      => array( 'publish', 'draft', 'pending', 'future', 'private' ),
+						'numberposts'      => 1,
+						'no_found_rows'    => true,
+						'suppress_filters' => true,
+					)
+				);
+				if ( $pq ) {
+					$ids[ $ps ] = (int) $pq[0]->ID;
+				}
+			}
 			$parents[ $ids[ $slug ] ] = ( $ps && isset( $ids[ $ps ] ) ) ? $ids[ $ps ] : 0;
 			$order[ $ids[ $slug ] ]   = isset( $row['menu_order'] ) ? (int) $row['menu_order'] : 0;
 		}
