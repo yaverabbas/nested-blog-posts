@@ -5,6 +5,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 require_once WWHRY_NBP_DIR . 'includes/class-nbp-admin.php';
 require_once WWHRY_NBP_DIR . 'includes/class-nbp-router.php';
+require_once WWHRY_NBP_DIR . 'includes/class-nbp-features.php';
+require_once WWHRY_NBP_DIR . 'includes/class-nbp-tools.php';
 
 /**
  * Bootstrapper for Nested Blog Posts.
@@ -45,6 +47,10 @@ final class WWHRY_NBP_Plugin {
 
 		// Ensure REST API exposes parent field for Block Editor.
 		add_filter( 'rest_prepare_post', array( __CLASS__, 'ensure_parent_in_rest' ), 10, 3 );
+
+		// List order, parent column, breadcrumbs and child post lists.
+		WWHRY_NBP_Features::init();
+		WWHRY_NBP_Tools::init();
 
 		// Admin UI
 		if ( is_admin() ) {

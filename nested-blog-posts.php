@@ -3,9 +3,9 @@
  * Plugin Name:       Nested Blog Posts
  * Plugin URI:        https://github.com/yaverabbas/nested-blog-posts
  * Description:       Enables parent/child hierarchy for standard Posts and generates hierarchical permalinks like /parent/child/ (supports unlimited depth).
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 6.3
- * Tested up to:      6.9
+ * Tested up to:      7.2
  * Requires PHP:      7.4
  * Author:            Yaver Abbas
  * Author URI:        https://github.com/yaverabbas
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WWHRY_NBP_VERSION', '1.0.0' );
+define( 'WWHRY_NBP_VERSION', '1.1.0' );
 define( 'WWHRY_NBP_FILE', __FILE__ );
 define( 'WWHRY_NBP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WWHRY_NBP_URL', plugin_dir_url( __FILE__ ) );
