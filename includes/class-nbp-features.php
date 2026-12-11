@@ -159,8 +159,14 @@ final class WWHRY_NBP_Features {
 		if ( ! $target ) {
 			return;
 		}
-		$want = trim( (string) wp_parse_url( $target, PHP_URL_PATH ), '/' );
+		// Compare paths relative to the site root, so sites in a sub folder work too.
+		$home     = trim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' );
+		$want     = trim( (string) wp_parse_url( $target, PHP_URL_PATH ), '/' );
 		$req_path = trim( (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '', PHP_URL_PATH ), '/' );
+		if ( '' !== $home ) {
+			$want     = ( 0 === strpos( $want, $home . '/' ) ) ? substr( $want, strlen( $home ) + 1 ) : $want;
+			$req_path = ( 0 === strpos( $req_path, $home . '/' ) ) ? substr( $req_path, strlen( $home ) + 1 ) : $req_path;
+		}
 		if ( '' === $req_path || $req_path === $want || false !== strpos( $req_path, '/' ) ) {
 			return;
 		}
