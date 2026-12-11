@@ -458,7 +458,7 @@ final class WWHRY_NBP_Features {
 	 * @param int    $depth     Levels left.
 	 * @return string
 	 */
-	private static function child_list( $parent_id, $orderby, $depth ) {
+	public static function child_list( $parent_id, $orderby, $depth ) {
 		$children = get_posts(
 			array(
 				'post_type'           => 'post',
@@ -466,6 +466,7 @@ final class WWHRY_NBP_Features {
 				'post_parent'         => $parent_id,
 				'orderby'             => $orderby,
 				'order'               => 'date' === $orderby ? 'DESC' : 'ASC',
+				'suppress_filters'    => false,
 				'numberposts'         => 100,
 				'no_found_rows'       => true,
 				'ignore_sticky_posts' => true,

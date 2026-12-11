@@ -6,6 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once WWHRY_NBP_DIR . 'includes/class-nbp-admin.php';
 require_once WWHRY_NBP_DIR . 'includes/class-nbp-router.php';
 require_once WWHRY_NBP_DIR . 'includes/class-nbp-features.php';
+require_once WWHRY_NBP_DIR . 'includes/class-nbp-tools.php';
 
 /**
  * Bootstrapper for Nested Blog Posts.
@@ -49,6 +50,7 @@ final class WWHRY_NBP_Plugin {
 
 		// List order, parent column, breadcrumbs and child post lists.
 		WWHRY_NBP_Features::init();
+		WWHRY_NBP_Tools::init();
 
 		// Admin UI
 		if ( is_admin() ) {
