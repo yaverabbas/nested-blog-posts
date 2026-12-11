@@ -21,7 +21,7 @@ Nested Blog Posts makes the built-in **Posts** post type behave more like **Page
 * Keeps the admin Posts list in normal WordPress order: newest first, paged. A tree view is one click away in settings.
 * Adds a **Parent** column and a **Top-level / Child posts** filter to the admin Posts list.
 * `[nested_breadcrumbs]` shortcode: Home, parent posts and the current post as links.
-* `[nested_child_posts]` shortcode: lists the child posts of a post, up to 5 levels deep.
+* **Child Posts** block and `[nested_child_posts]` shortcode: list the child posts of a post, up to 5 levels deep.
 * Optional BreadcrumbList structured data for child posts (leave off if your SEO plugin already adds it).
 * Optional 301 redirect from old short URLs (`/child/`) to the nested URL (`/parent/child/`).
 * Bulk action to remove the parent from many posts at once. Use Bulk Edit to set a parent on many posts.
@@ -68,7 +68,7 @@ As an admin, add `?wwhry_nbp_debug=1` to a nested URL and check the response hea
 = 1.1.0 =
 * Fix: admin Posts list shows newest posts first again, with normal paging. Tree view is optional.
 * New: Parent column and Top-level / Child posts filter in the admin Posts list.
-* New: `[nested_breadcrumbs]` and `[nested_child_posts]` shortcodes.
+* New: Child Posts block, plus `[nested_breadcrumbs]` and `[nested_child_posts]` shortcodes.
 * New: optional BreadcrumbList structured data for child posts.
 * New: optional 301 redirect from old short URLs to the nested URL.
 * New: bulk action to make posts top-level.

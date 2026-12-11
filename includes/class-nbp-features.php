@@ -48,6 +48,45 @@ final class WWHRY_NBP_Features {
 		add_shortcode( 'nested_breadcrumbs', array( __CLASS__, 'shortcode_breadcrumbs' ) );
 		add_shortcode( 'nested_child_posts', array( __CLASS__, 'shortcode_child_posts' ) );
 		add_action( 'wp_head', array( __CLASS__, 'print_breadcrumb_schema' ) );
+		add_action( 'init', array( __CLASS__, 'register_block' ) );
+	}
+
+	/**
+	 * Register the Child Posts block (server rendered, no build step).
+	 *
+	 * @since 1.1.0
+	 */
+	public static function register_block() {
+		register_block_type(
+			WWHRY_NBP_DIR . 'blocks/child-posts',
+			array(
+				'render_callback' => array( __CLASS__, 'render_block' ),
+			)
+		);
+	}
+
+	/**
+	 * Render the Child Posts block.
+	 *
+	 * @since 1.1.0
+	 * @param array         $attrs   Block attributes.
+	 * @param string        $content Content.
+	 * @param WP_Block|null $block   Block.
+	 * @return string
+	 */
+	public static function render_block( $attrs, $content = '', $block = null ) {
+		$id = isset( $attrs['postId'] ) ? (int) $attrs['postId'] : 0;
+		if ( ! $id && $block instanceof WP_Block && ! empty( $block->context['postId'] ) ) {
+			$id = (int) $block->context['postId'];
+		}
+		return self::shortcode_child_posts(
+			array(
+				'id'    => $id,
+				'order' => isset( $attrs['order'] ) ? $attrs['order'] : 'date',
+				'depth' => isset( $attrs['depth'] ) ? (int) $attrs['depth'] : 1,
+				'title' => isset( $attrs['title'] ) ? $attrs['title'] : '',
+			)
+		);
 	}
 
 	/**
